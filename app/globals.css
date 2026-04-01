@@ -1,0 +1,212 @@
+@import "tailwindcss";
+
+/* ============================================================
+   DESIGN TOKENS — Calculadora de Investimentos
+   ============================================================ */
+
+@theme inline {
+  /* Fontes */
+  --font-syne: var(--font-syne);
+  --font-dm-mono: var(--font-dm-mono);
+
+  /* Paleta de cores */
+  --color-bg-app: #0a0a0f;
+  --color-bg-card: #16161f;
+  --color-bg-card-hover: #1c1c28;
+  --color-border: #1e1e2e;
+  --color-border-subtle: #14141e;
+  --color-accent: #c8f064;
+  --color-accent-dim: rgba(200, 240, 100, 0.15);
+  --color-amber: #f0c040;
+  --color-amber-dim: rgba(240, 192, 64, 0.15);
+  --color-danger: #ef4444;
+  --color-danger-dim: rgba(239, 68, 68, 0.15);
+  --color-success: #22c55e;
+  --color-text-primary: #f0f0f0;
+  --color-text-secondary: #a1a1aa;
+  --color-text-muted: #6b7280;
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #0a0a0f;
+  color: #f0f0f0;
+  font-family: var(--font-syne), system-ui, sans-serif;
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   COMPONENTES REUTILIZÁVEIS
+   ============================================================ */
+
+/* Toggle switch customizado */
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background-color: #2a2a3e;
+  border-radius: 22px;
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 3px;
+  top: 3px;
+  background: #6b7280;
+  border-radius: 50%;
+  transition: transform 200ms ease, background-color 200ms ease;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background-color: rgba(200, 240, 100, 0.2);
+}
+
+.toggle-switch input:checked + .toggle-slider::before {
+  transform: translateX(18px);
+  background: #c8f064;
+}
+
+/* Slider de período */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 4px;
+  background: #2a2a3e;
+  outline: none;
+  cursor: pointer;
+  width: 100%;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #c8f064;
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(200, 240, 100, 0.4);
+  transition: box-shadow 200ms ease;
+}
+
+input[type='range']::-webkit-slider-thumb:hover {
+  box-shadow: 0 0 16px rgba(200, 240, 100, 0.6);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #c8f064;
+  cursor: pointer;
+  border: none;
+}
+
+/* Input monetário */
+.input-money {
+  background-color: #0d0d14;
+  border: 1px solid #1e1e2e;
+  border-radius: 10px;
+  color: #f0f0f0;
+  font-family: var(--font-dm-mono), monospace;
+  font-size: 1rem;
+  padding: 0.625rem 0.875rem;
+  width: 100%;
+  outline: none;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.input-money:focus {
+  border-color: #c8f064;
+  box-shadow: 0 0 0 2px rgba(200, 240, 100, 0.15);
+}
+
+.input-money::placeholder {
+  color: #4a4a5e;
+}
+
+/* Input de taxa (menor) */
+.input-rate {
+  background-color: #0d0d14;
+  border: 1px solid #1e1e2e;
+  border-radius: 8px;
+  color: #f0f0f0;
+  font-family: var(--font-dm-mono), monospace;
+  font-size: 0.875rem;
+  padding: 0.375rem 0.625rem;
+  width: 80px;
+  outline: none;
+  text-align: right;
+  transition: border-color 200ms ease;
+}
+
+.input-rate:focus {
+  border-color: #c8f064;
+}
+
+.input-rate:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Animação dos números */
+@keyframes numFlash {
+  from { opacity: 0.5; }
+  to   { opacity: 1; }
+}
+
+.num-animate {
+  animation: numFlash 250ms ease-out;
+}
+
+/* Skeleton loader */
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #1e1e2e 25%, #2a2a3e 50%, #1e1e2e 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 6px;
+}
+
+/* Scrollbar discreta */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #0a0a0f; }
+::-webkit-scrollbar-thumb { background: #2a2a3e; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #3a3a5e; }

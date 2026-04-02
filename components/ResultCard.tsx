@@ -25,7 +25,17 @@ interface ResultCardProps {
   result: ProductResult
   periodUnit: PeriodUnit
   rank: number
+  meses: number
+  anoHistorico: number
   isEmpty?: boolean
+}
+
+function formatPeriodo(meses: number): string {
+  if (meses < 12) return meses === 1 ? '1 mês' : `${meses} meses`
+  const anos = meses / 12
+  return Number.isInteger(anos)
+    ? `${anos} ${anos === 1 ? 'ano' : 'anos'}`
+    : `${meses} meses`
 }
 
 /** Hook para animar número ao mudar */
@@ -57,10 +67,10 @@ function MetricRow({
   dim?: boolean
 }) {
   return (
-    <div className={`flex items-center justify-between py-1.5 ${highlight ? 'border-t border-[#1e1e2e] mt-1 pt-3' : ''}`}>
-      <span className={`text-sm ${dim ? 'text-[#4a4a5e]' : 'text-[#6b7280]'}`}>{label}</span>
+    <div className={`flex items-start justify-between gap-2 py-1.5 ${highlight ? 'border-t border-[#1e1e2e] mt-1 pt-3' : ''}`}>
+      <span className={`text-sm shrink-0 ${dim ? 'text-[#4a4a5e]' : 'text-[#6b7280]'}`}>{label}</span>
       <span
-        className={`font-mono-financial text-sm font-semibold ${
+        className={`font-mono-financial text-sm font-semibold text-right ${
           highlight
             ? 'text-[#c8f064] text-base'
             : danger
@@ -76,9 +86,9 @@ function MetricRow({
   )
 }
 
-export default function ResultCard({ result, periodUnit, rank, isEmpty }: ResultCardProps) {
+export default function ResultCard({ result, periodUnit, rank, meses, anoHistorico, isEmpty }: ResultCardProps) {
   const { config } = result
-  const isHistorico = config.calcType === 'historico2025'
+  const isHistorico = config.calcType === 'historico'
   const isNegative  = result.rendimentoLiquido < 0
 
   const liqAnimate  = useNumAnimate(result.valorLiquido)
@@ -93,7 +103,7 @@ export default function ResultCard({ result, periodUnit, rank, isEmpty }: Result
       : formatPct(result.taxaLiquidaAnual)  + ' ao ano'
 
   const taxaBrutaDisplay = isHistorico
-    ? formatPct(result.taxaBrutaAnual) + ' ao ano (2025)'
+    ? formatPct(result.taxaBrutaAnual) + ` ao ano (${anoHistorico})`
     : periodUnit === 'mensal'
     ? formatPct(result.taxaBrutaAnual > 0 ? ((Math.pow(1 + result.taxaBrutaAnual / 100, 1 / 12) - 1) * 100) : 0) + ' ao mês'
     : formatPct(result.taxaBrutaAnual) + ' ao ano'
@@ -140,11 +150,11 @@ export default function ResultCard({ result, periodUnit, rank, isEmpty }: Result
             </span>
             {isHistorico ? (
               <span className="text-[11px] px-2 py-0.5 rounded-full bg-[rgba(240,192,64,0.1)] text-[#f0c040] border border-[rgba(240,192,64,0.25)] font-semibold">
-                📅 Histórico 2025
+                📅 Histórico {anoHistorico}
               </span>
             ) : (
               <span className="text-[11px] px-2 py-0.5 rounded-full bg-[rgba(200,240,100,0.1)] text-[#c8f064] border border-[rgba(200,240,100,0.2)] font-semibold">
-                {periodUnit === 'mensal' ? 'ao mês' : 'ao ano'}
+                Projeção
               </span>
             )}
           </div>
@@ -158,12 +168,24 @@ export default function ResultCard({ result, periodUnit, rank, isEmpty }: Result
         )}
       </div>
 
-      {/* Subtítulo histórico */}
-      {isHistorico && (
-        <p className="text-[11px] text-[#4a4a5e] mb-3 leading-snug">
-          Se você tivesse investido em jan/2025, ao final do ano teria:
+      {/* Período simulado — sempre visível */}
+      <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+        <span className="text-[11px] text-[#4a4a5e]">Simulação para</span>
+        <span className="text-[11px] font-bold text-[#a1a1aa] bg-[#1a1a28] px-2 py-0.5 rounded-full">
+          {formatPeriodo(meses)}
+        </span>
+        {isHistorico && (
+          <span className="text-[11px] text-[#4a4a5e]">usando dados reais de {anoHistorico}</span>
+        )}
+      </div>
+
+      {/* Aviso para períodos > 12 meses em histórico */}
+      {isHistorico && meses > 12 && (
+        <p className="text-[10px] text-[#f0c040] mb-3 leading-snug">
+          ⚠ Hipótese: e se {anoHistorico} se repetisse a cada ano? O retorno anual de {anoHistorico} foi composto por {Math.round(meses / 12)} anos. Cenário educacional — retornos reais variam a cada período.
         </p>
       )}
+      {(!isHistorico || meses <= 12) && <div className="mb-3" />}
 
       {/* ── Rentabilidade ─────────────────────────── */}
       <div className="space-y-0.5 mb-4">
@@ -244,16 +266,24 @@ export default function ResultCard({ result, periodUnit, rank, isEmpty }: Result
       <div className={`mt-3 p-4 rounded-xl ${isNegative ? 'bg-[rgba(239,68,68,0.08)]' : 'bg-[rgba(200,240,100,0.08)]'}`}>
         <div className="flex items-center justify-between mb-1">
           <span className="text-sm font-semibold text-[#a1a1aa]">
-            {isHistorico ? 'Valor líquido em dez/2025' : 'Valor líquido final'}
+            Valor líquido em {formatPeriodo(meses)}
           </span>
         </div>
-        <div className={`font-mono-financial text-2xl font-bold ${liqAnimate} ${isNegative ? 'text-[#ef4444]' : 'text-[#c8f064]'}`}>
+        <div className={`font-mono-financial text-xl font-bold leading-tight ${liqAnimate} ${isNegative ? 'text-[#ef4444]' : 'text-[#c8f064]'}`}>
           {formatBRL(result.valorLiquido)}
         </div>
         <div className={`font-mono-financial text-sm mt-1 ${rendAnimate} ${isNegative ? 'text-[#ef4444]' : 'text-[#c8f064]'}`}>
           {result.rendimentoLiquido >= 0 ? '+' : ''}{formatBRL(result.rendimentoLiquido)}
-          <span className="text-[#6b7280] font-normal ml-1">de rendimento líquido</span>
+          <span className="text-[#6b7280] font-normal ml-1">em {formatPeriodo(meses)}</span>
         </div>
+        {meses > 0 && (
+          <div className="mt-2 pt-2 border-t border-[rgba(255,255,255,0.05)] flex items-center justify-between">
+            <span className="text-[11px] text-[#4a4a5e]">Rendimento médio por mês</span>
+            <span className={`font-mono-financial text-[11px] font-semibold ${isNegative ? 'text-[#ef4444]' : 'text-[#a8d44e]'}`}>
+              {result.rendimentoLiquido >= 0 ? '+' : ''}{formatBRL(result.rendimentoLiquido / meses)}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* ── Botão Mais Informações ────────────────── */}

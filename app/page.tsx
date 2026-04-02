@@ -3,38 +3,44 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import type { InvestmentMode, PeriodUnit, MarketRates, UserRateConfig, ProductResult } from '@/lib/types'
 import { calcularTodosProdutos } from '@/lib/calculations'
-import { HISTORICAL_2025 } from '@/lib/historicalData'
+import { HISTORICAL_DATA } from '@/lib/historicalData'
 import ModeToggle from '@/components/ModeToggle'
+import YearSelector from '@/components/YearSelector'
 import InputPanel, { PERIOD_STOPS } from '@/components/InputPanel'
 import RatesPanel from '@/components/RatesPanel'
 import PeriodToggle from '@/components/PeriodToggle'
 import ResultCard from '@/components/ResultCard'
 import SummaryPanel from '@/components/SummaryPanel'
 import Logo from '@/components/Logo'
+import ThemeToggle from '@/components/ThemeToggle'
 
-const DEFAULT_USER_CONFIG: UserRateConfig = {
-  selicManual: 15.0,
-  selicManualEnabled: false,
-  ipcaManual: 4.5,
-  ipcaManualEnabled: false,
-  cdbPctCDI: 100,
-  lciPctCDI: 90,
-  criPctCDI: 110,
-  debenSpread: 2.0,
-  ipca_spread: 7.5,
-  prefixado: 14.5,
-  fundosDIAdm: 0.5,
-  ligPctCDI: 90,
-  lfSpread: 1.0,
-  previdenciaAdm: 1.0,
-  historico: Object.fromEntries(
-    Object.entries(HISTORICAL_2025).map(([id, d]) => [id, d.retornoAnual * 100])
-  ),
+function buildDefaultConfig(ano: number): UserRateConfig {
+  const yearData = HISTORICAL_DATA[ano] ?? HISTORICAL_DATA[2025]
+  return {
+    selicManual: 15.0,
+    selicManualEnabled: false,
+    ipcaManual: 4.5,
+    ipcaManualEnabled: false,
+    cdbPctCDI: 100,
+    lciPctCDI: 90,
+    criPctCDI: 110,
+    debenSpread: 2.0,
+    ipca_spread: 7.5,
+    prefixado: 14.5,
+    fundosDIAdm: 0.5,
+    ligPctCDI: 90,
+    lfSpread: 1.0,
+    previdenciaAdm: 1.0,
+    historico: Object.fromEntries(
+      Object.entries(yearData).map(([id, d]) => [id, d.retornoAnual * 100])
+    ),
+  }
 }
 
 export default function Home() {
   const [mode, setMode] = useState<InvestmentMode>('unico')
   const [periodUnit, setPeriodUnit] = useState<PeriodUnit>('anual')
+  const [anoHistorico, setAnoHistorico] = useState(2025)
 
   // ── Slider (auto-atualiza) ────────────────────────────────
   const [meses, setMeses] = useState(PERIOD_STOPS[8]) // 36 meses default
@@ -46,7 +52,7 @@ export default function Home() {
   // ── Taxas de mercado ──────────────────────────────────────
   const [rates, setRates] = useState<MarketRates | null>(null)
   const [ratesLoading, setRatesLoading] = useState(true)
-  const [userConfig, setUserConfig] = useState<UserRateConfig>(DEFAULT_USER_CONFIG)
+  const [userConfig, setUserConfig] = useState<UserRateConfig>(() => buildDefaultConfig(2025))
 
   useEffect(() => {
     async function fetchRates() {
@@ -69,6 +75,17 @@ export default function Home() {
     fetchRates()
   }, [])
 
+  // Ao trocar o ano histórico, reinicia os retornos variáveis para os dados daquele ano
+  useEffect(() => {
+    const yearData = HISTORICAL_DATA[anoHistorico] ?? HISTORICAL_DATA[2025]
+    setUserConfig((prev) => ({
+      ...prev,
+      historico: Object.fromEntries(
+        Object.entries(yearData).map(([id, d]) => [id, d.retornoAnual * 100])
+      ),
+    }))
+  }, [anoHistorico])
+
   const effectiveRates: MarketRates = rates ?? {
     selic: 15.0,
     cdi: 14.9,
@@ -87,9 +104,9 @@ export default function Home() {
       meses,
       mode,
     }
-    return calcularTodosProdutos(input, effectiveRates, userConfig)
+    return calcularTodosProdutos(input, effectiveRates, userConfig, anoHistorico)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [committedPrincipal, committedAporte, meses, mode, rates, userConfig])
+  }, [committedPrincipal, committedAporte, meses, mode, rates, userConfig, anoHistorico])
 
   const sortedResults = useMemo(
     () => [...results].sort((a, b) => b.valorLiquido - a.valorLiquido),
@@ -114,9 +131,9 @@ export default function Home() {
   const isEmpty = committedPrincipal <= 0
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f]">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden lg:flex lg:flex-col bg-[#0a0a0f]">
       {/* ── Header ─────────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 bg-[rgba(10,10,15,0.95)] backdrop-blur-md border-b border-[#1e1e2e]">
+      <header className="sticky top-0 lg:static lg:shrink-0 z-40 bg-[rgba(10,10,15,0.95)] backdrop-blur-md border-b border-[#1e1e2e]">
         {/* Linha 1: título */}
         <div className="max-w-screen-xl mx-auto px-4 sm:px-6 pt-4 pb-3 flex items-center justify-between">
           <div>
@@ -125,8 +142,9 @@ export default function Home() {
               30 produtos · taxas ao vivo · dados históricos de 2025
             </p>
           </div>
-          {/* Indicador de origem — visível no mobile */}
-          <div className="flex items-center gap-1.5 text-xs shrink-0">
+          {/* Indicador de origem + theme toggle */}
+          <div className="flex items-center gap-3 text-xs shrink-0">
+          <ThemeToggle />
             {ratesLoading ? (
               <span className="text-[#4a4a5e] text-[11px]">Carregando taxas…</span>
             ) : (
@@ -147,7 +165,7 @@ export default function Home() {
         </div>
 
         {/* Linha 2: barra de taxas */}
-        <div className="border-t border-[#141420] bg-[rgba(10,10,15,0.6)]">
+        <div className="border-t border-[#141420] rates-bar-bg">
           <div className="max-w-screen-xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1 overflow-x-auto scrollbar-none">
             {ratesLoading ? (
               /* Skeletons enquanto carrega */
@@ -211,17 +229,17 @@ export default function Home() {
           <div className="max-w-screen-xl mx-auto px-4 sm:px-6 py-1.5 flex items-center gap-2">
             <span className="text-[#f0c040] text-[10px] shrink-0">⚠</span>
             <p className="text-[10px] text-[#4a4a5e] leading-snug">
-              Dados históricos referentes ao ano de 2025. Retornos passados não garantem retornos futuros — oscilações dependem de cenários econômicos, geopolíticos e de mercado. Simulação educacional, não constitui recomendação de investimento.
+              Dados históricos referentes ao ano de {anoHistorico}. Retornos passados não garantem retornos futuros — oscilações dependem de cenários econômicos, geopolíticos e de mercado. Simulação educacional, não constitui recomendação de investimento.
             </p>
           </div>
         </div>
       </header>
 
-      <main className="max-w-screen-xl mx-auto px-4 sm:px-6 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-8 items-start">
+      <main className="max-w-screen-xl mx-auto px-4 sm:px-6 py-8 lg:py-0 lg:flex-1 lg:overflow-hidden w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-8 items-start lg:items-stretch lg:h-full">
 
           {/* ── Painel esquerdo ───────────────────────────────── */}
-          <aside className="space-y-6 lg:sticky lg:top-24">
+          <aside className="space-y-6 lg:overflow-y-auto lg:py-8">
 
             <section>
               <h2 className="text-xs font-semibold text-[#4a4a5e] uppercase tracking-widest mb-3">
@@ -244,6 +262,13 @@ export default function Home() {
               />
             </section>
 
+            <section className="bg-[#16161f] border border-[#1e1e2e] rounded-2xl p-5">
+              <h2 className="text-xs font-semibold text-[#4a4a5e] uppercase tracking-widest mb-4">
+                Ano de referência histórica
+              </h2>
+              <YearSelector value={anoHistorico} onChange={setAnoHistorico} />
+            </section>
+
             <section>
               <h2 className="text-xs font-semibold text-[#4a4a5e] uppercase tracking-widest mb-3">
                 Taxas e parâmetros
@@ -258,7 +283,7 @@ export default function Home() {
           </aside>
 
           {/* ── Painel direito: Resultados ────────────────────── */}
-          <section>
+          <section className="lg:overflow-y-auto lg:py-8">
             <div className="flex items-center justify-between flex-wrap gap-3 mb-6 p-4 bg-[#16161f] border border-[#1e1e2e] rounded-2xl">
               <div>
                 <p className="text-xs font-semibold text-[#4a4a5e] uppercase tracking-widest mb-0.5">
@@ -285,36 +310,42 @@ export default function Home() {
 
             {!isEmpty && sortedResults.length > 0 && (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mb-8">
+                <div className={`grid grid-cols-1 gap-4 mb-8 ${
+                  sortedResults.some(r => Math.abs(r.valorLiquido) >= 1e8)
+                    ? 'sm:grid-cols-2'
+                    : 'sm:grid-cols-2 xl:grid-cols-3'
+                }`}>
                   {sortedResults.map((result, i) => (
                     <ResultCard
                       key={result.config.id}
                       result={result}
                       periodUnit={periodUnit}
                       rank={i + 1}
+                      meses={meses}
+                      anoHistorico={anoHistorico}
                     />
                   ))}
                 </div>
                 <SummaryPanel results={sortedResults} totalInvestido={totalInvestido} />
               </>
             )}
+
+            <footer className="border-t border-[#1e1e2e] mt-16 py-8">
+              <div className="flex flex-col items-center gap-3">
+                <Logo size="sm" />
+                <p className="text-xs text-[#3a3a5e] text-center max-w-lg leading-relaxed">
+                  Ferramenta educacional · Não constitui recomendação de investimento ·
+                  Taxas via <span className="text-[#4a4a5e]">BrasilAPI</span> ·
+                  Dados históricos de 2025 baseados em fontes públicas
+                </p>
+                <p className="text-[10px] text-[#2a2a3e]">
+                  © {new Date().getFullYear()} Rendori
+                </p>
+              </div>
+            </footer>
           </section>
         </div>
       </main>
-
-      <footer className="border-t border-[#1e1e2e] mt-16 py-8">
-        <div className="max-w-screen-xl mx-auto px-4 sm:px-6 flex flex-col items-center gap-3">
-          <Logo size="sm" />
-          <p className="text-xs text-[#3a3a5e] text-center max-w-lg leading-relaxed">
-            Ferramenta educacional · Não constitui recomendação de investimento ·
-            Taxas via <span className="text-[#4a4a5e]">BrasilAPI</span> ·
-            Dados históricos de 2025 baseados em fontes públicas
-          </p>
-          <p className="text-[10px] text-[#2a2a3e]">
-            © {new Date().getFullYear()} Rendori
-          </p>
-        </div>
-      </footer>
     </div>
   )
 }

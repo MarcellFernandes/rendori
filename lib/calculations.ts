@@ -12,7 +12,7 @@ import type {
   UserRateConfig,
   MarketRates,
 } from './types'
-import { HISTORICAL_2025, PRODUCT_CATALOG } from './historicalData'
+import { HISTORICAL_DATA, PRODUCT_CATALOG } from './historicalData'
 
 // ────────────────────────────────────────────────────────────
 // CONVERSÃO DE TAXAS
@@ -302,38 +302,39 @@ export function calcularProjecao(
 }
 
 // ────────────────────────────────────────────────────────────
-// CÁLCULO COMPLETO — HISTÓRICO 2025 (Renda Variável / Commodity)
+// CÁLCULO COMPLETO — HISTÓRICO (Renda Variável / Commodity)
 // ────────────────────────────────────────────────────────────
 
 /**
- * Calcula o resultado histórico de 2025 para renda variável.
+ * Calcula o resultado histórico de um dado ano para renda variável.
  *
- * Para aporte único: principal × (1 + retorno2025)
+ * Para aporte único: principal × (1 + retornoAnual)
  * Para aportes recorrentes: cada aporte mensal é ponderado
  * pelo tempo restante no ano (retorno proporcional ao período).
  */
-export function calcularHistorico2025(
+export function calcularHistorico(
   input: InvestmentInput,
   config: ProductConfig,
-  retornoAnual: number
+  retornoAnual: number,
+  fonteOriginal?: string
 ): ProductResult {
   const { principal, aporteMensal, meses, mode } = input
   const totalInvestido = principal + (mode === 'recorrente' ? aporteMensal * meses : 0)
+  // Para períodos > 12 meses: hipótese de que o mesmo retorno anual se repetiria a cada ano.
+  const retornoNoPeriodo = Math.pow(1 + retornoAnual, meses / 12) - 1
 
   let valorBruto: number
   if (mode === 'unico') {
-    // Aporte único: aplica retorno anual de 2025
-    valorBruto = principal * (1 + retornoAnual)
+    valorBruto = principal * (1 + retornoNoPeriodo)
   } else {
-    // Aportes recorrentes: cada aporte mensal fica investido por fração do ano
-    // Aporte do mês i fica (meses - i) / 12 do ano investido
-    const n = Math.min(meses, 12) // cap em 12 meses para dados de 2025
+    const valorPrincipal = principal * (1 + retornoNoPeriodo)
     let valorAportes = 0
-    for (let i = 0; i < n; i++) {
-      const fracaoAno = (n - i) / 12
-      valorAportes += aporteMensal * (1 + retornoAnual * fracaoAno)
+    for (let i = 0; i < meses; i++) {
+      const mesesRestantes = meses - i
+      const retornoAporte = Math.pow(1 + retornoAnual, mesesRestantes / 12) - 1
+      valorAportes += aporteMensal * (1 + retornoAporte)
     }
-    valorBruto = principal * (1 + retornoAnual) + valorAportes
+    valorBruto = valorPrincipal + valorAportes
   }
 
   const rendimentoBruto = valorBruto - totalInvestido
@@ -343,10 +344,9 @@ export function calcularHistorico2025(
   const valorLiquido = Math.max(totalInvestido + rendimentoBruto - ir, 0)
   const rendimentoLiquido = valorLiquido - totalInvestido
 
-  const historical = HISTORICAL_2025[config.id]
   const taxaBrutaAnual = retornoAnual * 100
-  const taxaLiquidaAnual = totalInvestido > 0
-    ? (valorLiquido / totalInvestido - 1) * 100
+  const taxaLiquidaAnual = totalInvestido > 0 && meses > 0
+    ? (Math.pow(valorLiquido / totalInvestido, 12 / meses) - 1) * 100
     : 0
   const taxaLiquidaMensal = (Math.pow(1 + taxaLiquidaAnual / 100, 1 / 12) - 1) * 100
 
@@ -357,12 +357,12 @@ export function calcularHistorico2025(
     taxaLiquidaAnual,
     totalInvestido,
     valorBruto,
-    iof: 0, // renda variável não tem IOF
+    iof: 0,
     ir,
     valorLiquido,
     rendimentoLiquido,
     aliquotaIR: aliqIR,
-    fonteHistorico: historical?.fonte,
+    fonteHistorico: fonteOriginal,
   }
 }
 
@@ -373,18 +373,21 @@ export function calcularHistorico2025(
 export function calcularTodosProdutos(
   input: InvestmentInput,
   rates: MarketRates,
-  userConfig: UserRateConfig
+  userConfig: UserRateConfig,
+  anoHistorico: number = 2025
 ): ProductResult[] {
+  const historicalMap = HISTORICAL_DATA[anoHistorico] ?? HISTORICAL_DATA[2025]
+
   return PRODUCT_CATALOG.map((config) => {
     if (config.calcType === 'projecao') {
       const taxaBruta = resolverTaxaBruta(config.id, rates, userConfig)
       return calcularProjecao(input, config, taxaBruta)
     } else {
-      const historical = HISTORICAL_2025[config.id]
+      const historical = historicalMap[config.id]
       const retorno = userConfig.historico[config.id] !== undefined
         ? userConfig.historico[config.id] / 100
         : (historical?.retornoAnual ?? 0)
-      return calcularHistorico2025(input, config, retorno)
+      return calcularHistorico(input, config, retorno, historical?.fonte)
     }
   })
 }

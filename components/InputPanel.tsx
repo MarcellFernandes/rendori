@@ -125,16 +125,20 @@ export default function InputPanel({
         <label className="block text-sm font-semibold text-[#a1a1aa] mb-2">
           Valor inicial
         </label>
-        <div className="relative">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6b7280] text-sm select-none pointer-events-none"
-            style={{ fontFamily: 'var(--font-dm-mono, monospace)' }}>
+        <div className="flex items-center bg-[#0d0d14] border border-[#1e1e2e] rounded-[10px] transition-all duration-200 focus-within:border-[#c8f064] focus-within:shadow-[0_0_0_2px_rgba(200,240,100,0.15)]">
+          <span
+            className="pl-3 pr-1 text-[#6b7280] text-sm select-none pointer-events-none shrink-0"
+            style={{ fontFamily: 'var(--font-dm-mono, monospace)' }}
+          >
             R$
           </span>
+          <span className="text-[#2a2a3e] select-none pointer-events-none pr-2 text-sm">|</span>
           <input
             type="text"
             inputMode="numeric"
-            className="input-money pl-10"
-            placeholder="0"
+            className="flex-1 bg-transparent text-[#f0f0f0] placeholder-[#3a3a5e] py-[0.625rem] pr-3 outline-none text-base"
+            style={{ fontFamily: 'var(--font-dm-mono, monospace)' }}
+            placeholder="0,00"
             value={rawPrincipal}
             onChange={(e) => setRawPrincipal(e.target.value)}
             onBlur={handlePrincipalBlur}
@@ -153,16 +157,20 @@ export default function InputPanel({
           <label className="block text-sm font-semibold text-[#a1a1aa] mb-2">
             Aporte mensal
           </label>
-          <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6b7280] text-sm select-none pointer-events-none"
-              style={{ fontFamily: 'var(--font-dm-mono, monospace)' }}>
+          <div className="flex items-center bg-[#0d0d14] border border-[#1e1e2e] rounded-[10px] transition-all duration-200 focus-within:border-[#c8f064] focus-within:shadow-[0_0_0_2px_rgba(200,240,100,0.15)]">
+            <span
+              className="pl-3 pr-1 text-[#6b7280] text-sm select-none pointer-events-none shrink-0"
+              style={{ fontFamily: 'var(--font-dm-mono, monospace)' }}
+            >
               R$
             </span>
+            <span className="text-[#2a2a3e] select-none pointer-events-none pr-2 text-sm">|</span>
             <input
               type="text"
               inputMode="numeric"
-              className="input-money pl-10"
-              placeholder="0"
+              className="flex-1 bg-transparent text-[#f0f0f0] placeholder-[#3a3a5e] py-[0.625rem] pr-3 outline-none text-base"
+              style={{ fontFamily: 'var(--font-dm-mono, monospace)' }}
+              placeholder="0,00"
               value={rawAporte}
               onChange={(e) => setRawAporte(e.target.value)}
               onBlur={handleAporteBlur}

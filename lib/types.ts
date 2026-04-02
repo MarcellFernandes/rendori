@@ -12,7 +12,7 @@ export type PeriodUnit = 'mensal' | 'anual'
 export type RateSource = 'api' | 'fallback' | 'manual'
 
 /** Tipo de cálculo do produto */
-export type CalcType = 'projecao' | 'historico2025'
+export type CalcType = 'projecao' | 'historico'
 
 /** Perfil de risco do produto */
 export type RiskLevel =
